@@ -139,8 +139,8 @@ for (const fileFormat of ['json', 'yaml']) test(`${fileFormat}: duplicate global
 })
 
 
-test('yaml: preserves formatting and node order on unchanged deploys', async () => {
-    const env = setup({ fileFormat: 'yaml', extractFunctionsTemplates: false })
+test('yaml: preserves formatting and node order on unchanged deploys when opted in', async () => {
+    const env = setup({ fileFormat: 'yaml', extractFunctionsTemplates: false, semanticYamlComparison: true })
     await env.deploy(flows)
     const file = path.join(env.src, 'tabs', 'main-t.yaml')
     const nodes = yaml.load(fs.readFileSync(file, 'utf8'))
@@ -164,3 +164,16 @@ test('yaml: preserves formatting and node order on unchanged deploys', async () 
     assert.deepStrictEqual(byId(yaml.load(fs.readFileSync(file, 'utf8'))).f1.wires, [['d1']])
     assert.deepStrictEqual(env.log.error, [])
 })
+
+for (const options of [{}, { semanticYamlComparison: false }]) {
+    test(`yaml: retains bytewise comparison with ${JSON.stringify(options)}`, async () => {
+        const env = setup({ fileFormat: 'yaml', extractFunctionsTemplates: false, ...options })
+        await env.deploy(flows)
+        const file = path.join(env.src, 'tabs', 'main-t.yaml')
+        const original = fs.readFileSync(file, 'utf8')
+        fs.writeFileSync(file, '# custom formatting\n' + original)
+        await env.deploy(flows)
+        assert.strictEqual(fs.readFileSync(file, 'utf8'), original)
+        assert.deepStrictEqual(env.log.error, [])
+    })
+}

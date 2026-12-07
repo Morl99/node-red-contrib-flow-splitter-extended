@@ -39,7 +39,8 @@ const DEFAULT_CFG = {
     extractFunctionsTemplates: true,
     restoreFunctionsTemplates: false,
     enableArtifact: true,
-    fastJsonSplit: true
+    fastJsonSplit: true,
+    semanticYamlComparison: false
 }
 
 /**
@@ -257,7 +258,7 @@ function constructTreeFilesIncrementally(flowSet, cfg, projectPath) {
                 const generated = fs.readFileSync(from)
                 const previous = fs.existsSync(to) ? fs.readFileSync(to) : null
                 const isYaml = /\.ya?ml$/i.test(file)
-                if (!previous || (generated.compare(previous) !== 0 && !(isYaml && sameYamlFlow(previous, generated)))) {
+                if (!previous || (generated.compare(previous) !== 0 && !(cfg.semanticYamlComparison === true && isYaml && sameYamlFlow(previous, generated)))) {
                     writeFileAtomic(to, generated)
                 }
             }
